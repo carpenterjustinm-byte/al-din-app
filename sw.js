@@ -1,5 +1,5 @@
 /* Al Din — Lightweight Offline Service Worker for Table Play */
-const CACHE_NAME = 'al-din-app-v2';
+const CACHE_NAME = 'al-din-app-v3';
 const ASSETS = [
   './',
   './index.html',
