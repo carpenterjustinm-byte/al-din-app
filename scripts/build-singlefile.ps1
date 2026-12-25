@@ -7,7 +7,7 @@ New-Item -ItemType Directory -Force -Path $dist | Out-Null
 $html = [System.IO.File]::ReadAllText((Join-Path $root "index.html"), [System.Text.Encoding]::UTF8)
 $css  = [System.IO.File]::ReadAllText((Join-Path $root "css\styles.css"), [System.Text.Encoding]::UTF8)
 
-$jsFiles = @("canon-data.js", "engine.js", "render.js", "app.js")
+$jsFiles = @("canon-data.js", "engine.js", "dice-fx.js", "render.js", "app.js")
 $jsCombined = ($jsFiles | ForEach-Object {
   $p = Join-Path (Join-Path $root "js") $_
   "/* === $_ === */`n" + [System.IO.File]::ReadAllText($p, [System.Text.Encoding]::UTF8)
