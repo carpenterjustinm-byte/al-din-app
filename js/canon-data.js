@@ -455,9 +455,14 @@
       },
       ui: {
         activeTab: 'combat',
-        hudCompact: null, // auto: compact Pocket HUD on mobile (<720px), expanded on desktop
-        rollMode: 'normal',
-        skillSort: 'alpha',
+        combatSub: 'spells',      // spells | status | potions
+        combatSpellFilter: 'all', // all | cantrip | attack | utility
+        diplomacySub: 'checks',   // checks | spells | dossier
+        skillsFilter: 'key',      // key | all
+        logSub: 'feed',           // feed | export
+        hudCompact: null,         // auto: compact Pocket HUD on mobile (<720px), expanded on desktop
+        rollMode: 'normal',       // normal | advantage | disadvantage | lucky
+        skillSort: 'prof',
         relationshipFilter: 'All',
         memoryFilter: 'All',
         inventoryFilter: 'All',
