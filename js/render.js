@@ -180,32 +180,46 @@
   }
 
   // =========================================================================
-  // Shared Helpers: Compact Spell Card + Roll Mode Bar + Latest Roll Strip
+  // Shared Helpers: 5.5e Turn Bar + Linked Compact Spell Card + Roll Mode Bar
   // =========================================================================
-  function renderCompactSpell(spell, state, paneContext) {
+  function renderTurnEconomyBar(state) {
+    const t = (state.resources && state.resources.turn) || {
+      actionUsed: false,
+      bonusUsed: false,
+      reactionUsed: false,
+      slotSpellCast: false,
+      quickenUsed: false
+    };
+    const slotLocked = t.slotSpellCast || t.quickenUsed;
+    return `
+      <div class="turn-bar" aria-label="5.5e Turn Economy (tap any chip to toggle)">
+        <button type="button" class="turn-chip ${t.actionUsed ? 'spent' : ''}" data-action="toggle-turn-flag" data-flag="actionUsed" title="Toggle Action">Act ${t.actionUsed ? '✗' : '✓'}</button>
+        <button type="button" class="turn-chip ${t.bonusUsed ? 'spent' : ''}" data-action="toggle-turn-flag" data-flag="bonusUsed" title="Toggle Bonus Action">Bonus ${t.bonusUsed ? '✗' : '✓'}</button>
+        <button type="button" class="turn-chip ${t.reactionUsed ? 'spent' : ''}" data-action="toggle-turn-flag" data-flag="reactionUsed" title="Toggle Reaction">React ${t.reactionUsed ? '✗' : '✓'}</button>
+        <button type="button" class="turn-chip ${slotLocked ? 'slot-spent' : ''}" data-action="toggle-turn-flag" data-flag="slotSpellCast" title="5.5e: Max 1 spell slot per turn">${slotLocked ? 'Slot 1/1' : 'Slot 0/1'}</button>
+        <button type="button" class="turn-next-btn" data-action="next-turn" title="Reset turn actions, 1-slot limit, and Shield">Next Turn ↻</button>
+      </div>
+    `;
+  }
+
+  function renderCompactSpell(spell, state, engine, paneContext) {
     const r = state.resources;
+    const elig = engine.getSpellEligibility(spell);
     const isConc = r.concentration === spell.name;
     const lvlBadge = spell.level === 0 ? 'C' : `L${spell.level}`;
-    const hasUpcast = spell.level > 0 && spell.upcastMax && spell.upcastMax > spell.level;
+    const hasUpcast = spell.level > 0 && (spell.upcastMax || 4) > spell.level;
 
     let upcastSelectHtml = '';
     if (hasUpcast) {
-      let defaultLevel = spell.level;
-      if (r.slots[defaultLevel] && r.slots[defaultLevel].current === 0) {
-        for (let l = spell.level + 1; l <= spell.upcastMax; l++) {
-          if (r.slots[l] && r.slots[l].current > 0) {
-            defaultLevel = l;
-            break;
-          }
-        }
-      }
+      const maxLvl = spell.upcastMax || 4;
       const opts = [];
-      for (let l = spell.level; l <= spell.upcastMax; l++) {
+      for (let l = spell.level; l <= maxLvl; l++) {
         const s = r.slots[l];
-        opts.push(`<option value="${l}" ${l === defaultLevel ? 'selected' : ''}>L${l} (${s.current})</option>`);
+        const empty = !s || s.current < 1;
+        opts.push(`<option value="${l}" ${l === elig.defaultSlot ? 'selected' : ''} ${empty ? 'disabled' : ''}>L${l} (${s ? s.current : 0})</option>`);
       }
       upcastSelectHtml = `
-        <select class="upcast-select" style="min-height:34px;padding:2px 6px;font-size:0.76rem;" data-upcast-for="${spell.id}-${paneContext}" aria-label="Cast level for ${esc(spell.name)}">
+        <select class="upcast-select" style="min-height:32px;padding:2px 6px;font-size:0.75rem;" data-upcast-for="${spell.id}-${paneContext}" aria-label="Cast level for ${esc(spell.name)}" ${elig.availableSlots.length === 0 ? 'disabled' : ''}>
           ${opts.join('')}
         </select>
       `;
@@ -228,13 +242,19 @@
       `;
     }
 
+    const castLabel = spell.attackBonus ? 'Cast & Roll' : 'Cast';
+    const subtleLabel = elig.canSubtle ? 'Subtle (1)' : `Subtle · ${elig.subtleReason}`;
+    const quickenLabel = elig.canQuicken ? 'Quicken (2)' : `Quicken · ${elig.quickenReason}`;
+
     return `
-      <article class="spell-compact ${isConc ? 'is-conc-active' : ''}">
+      <article class="spell-compact ${isConc ? 'is-conc-active' : ''} ${elig.cardDisabled ? 'is-unavailable' : ''}" aria-disabled="${elig.cardDisabled}">
         <div class="spell-compact-top">
           <div class="spell-compact-title">
             <span class="spell-lvl-badge ${spell.level === 0 ? 'cantrip' : ''}">${lvlBadge}</span>
             <h3 class="spell-name" style="font-size:0.96rem;">${esc(spell.name)}</h3>
-            <span class="chip-tag ${tagCls}">${esc(primaryTag)}</span>
+            ${elig.cardDisabled
+              ? `<span class="spell-lock-badge">🔒 ${esc(elig.cardReason)}</span>`
+              : `${elig.isUpcastOnly ? `<span class="spell-upcast-badge">Upcast L${elig.defaultSlot}</span>` : `<span class="chip-tag ${tagCls}">${esc(primaryTag)}</span>`}${elig.isOffTurnReactionHint ? '<span class="chip-tag">Off-Turn React</span>' : ''}`}
             ${isConc ? '<span class="chip-tag conc">Conc</span>' : ''}
           </div>
           ${upcastSelectHtml}
@@ -243,14 +263,14 @@
         ${mirrorMini}
 
         <div class="spell-actions" style="padding-top:4px;border-top:none;">
-          <button type="button" class="btn btn-sm btn-primary" style="min-height:35px;" data-action="cast-spell" data-spell-id="${spell.id}" data-pane="${paneContext}" data-meta="">
-            ${spell.attackBonus ? 'Cast & Roll' : 'Cast'}
+          <button type="button" class="btn btn-sm btn-primary" style="min-height:35px;" data-action="cast-spell" data-spell-id="${spell.id}" data-pane="${paneContext}" data-meta="" ${!elig.canCastNormal ? 'disabled' : ''} title="${esc(elig.normalReason || 'Cast spell')}">
+            ${elig.canCastNormal ? castLabel : esc(elig.normalReason)}
           </button>
-          <button type="button" class="meta-btn subtle" style="min-height:35px;" data-action="cast-spell" data-spell-id="${spell.id}" data-pane="${paneContext}" data-meta="subtle">
-            Subtle (1)
+          <button type="button" class="meta-btn subtle" style="min-height:35px;" data-action="cast-spell" data-spell-id="${spell.id}" data-pane="${paneContext}" data-meta="subtle" ${!elig.canSubtle ? 'disabled' : ''} title="${esc(elig.subtleReason || 'Subtle Spell (1 SP)')}">
+            ${elig.canSubtle ? 'Subtle (1)' : esc(subtleLabel)}
           </button>
-          <button type="button" class="meta-btn" style="min-height:35px;" data-action="cast-spell" data-spell-id="${spell.id}" data-pane="${paneContext}" data-meta="quicken">
-            Quicken (2)
+          <button type="button" class="meta-btn" style="min-height:35px;" data-action="cast-spell" data-spell-id="${spell.id}" data-pane="${paneContext}" data-meta="quicken" ${!elig.canQuicken ? 'disabled' : ''} title="${esc(elig.quickenReason || 'Quickened Spell (2 SP)')}">
+            ${elig.canQuicken ? 'Quicken (2)' : esc(quickenLabel)}
           </button>
         </div>
 
@@ -306,7 +326,7 @@
   // =========================================================================
   // Pane 1: Combat (Instant Cockpit — Zero Scroll to Cast!)
   // =========================================================================
-  function renderCombatPane(state) {
+  function renderCombatPane(state, engine) {
     const r = state.resources;
     const sub = state.ui.combatSub || 'spells';
     const spellFilter = state.ui.combatSpellFilter || 'all';
@@ -370,6 +390,7 @@
           <button type="button" class="btn ${r.fireResistanceActive ? 'btn-ember' : ''}" data-action="toggle-fire-res" data-spend="true">${r.fireResistanceActive ? '🔥 Res ON' : '🔥 Res 1SP'}</button>
           <button type="button" class="btn" data-action="spend-luck-last" ${r.luck < 1 ? 'disabled' : ''}>🍀 Reroll</button>
         </div>
+        ${renderTurnEconomyBar(state)}
       </section>
     `;
 
@@ -391,7 +412,7 @@
           <button type="button" class="filter-pill ${spellFilter === 'utility' ? 'active' : ''}" data-action="set-spell-filter" data-filter="utility">Def / Move</button>
         </div>
         <div class="spell-grid">
-          ${combatSpells.map(function (s) { return renderCompactSpell(s, state, 'combat'); }).join('')}
+          ${combatSpells.map(function (s) { return renderCompactSpell(s, state, engine, 'combat'); }).join('')}
         </div>
       `;
     } else if (sub === 'status') {
@@ -513,7 +534,7 @@
   // =========================================================================
   // Pane 2: Diplomacy (Sub-Tabbed: Checks | Spells | Court Dossier)
   // =========================================================================
-  function renderDiplomacyPane(state) {
+  function renderDiplomacyPane(state, engine) {
     const sub = state.ui.diplomacySub || 'checks';
     const dipSpells = Canon.SPELLS.filter(function (s) { return s.panes.includes('diplomacy'); });
     const dipSkills = Canon.DIPLOMACY_SKILL_IDS.map(function (id) {
@@ -556,8 +577,15 @@
       `;
     } else if (sub === 'spells') {
       bodyHtml = `
+        <section class="compact-ribbon" style="padding:7px 8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-family:var(--font-mono);font-size:0.75rem;color:var(--brass-bright);">
+            <span>Slots: L1 ${state.resources.slots[1].current}/${state.resources.slots[1].max} · L2 ${state.resources.slots[2].current}/${state.resources.slots[2].max} · L3 ${state.resources.slots[3].current}/${state.resources.slots[3].max} · L4 ${state.resources.slots[4].current}/${state.resources.slots[4].max}</span>
+            <span style="color:#ff9c80;">SP ${state.resources.sp}/${state.resources.maxSp}</span>
+          </div>
+          ${renderTurnEconomyBar(state)}
+        </section>
         <div class="spell-grid">
-          ${dipSpells.map(function (s) { return renderCompactSpell(s, state, 'diplomacy'); }).join('')}
+          ${dipSpells.map(function (s) { return renderCompactSpell(s, state, engine, 'diplomacy'); }).join('')}
         </div>
       `;
     } else {
@@ -1257,14 +1285,14 @@
 
   function renderActivePane(state, engine) {
     switch (state.ui.activeTab) {
-      case 'combat': return renderCombatPane(state);
-      case 'diplomacy': return renderDiplomacyPane(state);
+      case 'combat': return renderCombatPane(state, engine);
+      case 'diplomacy': return renderDiplomacyPane(state, engine);
       case 'skills': return renderSkillsPane(state);
       case 'relationships': return renderRelationshipsPane(state);
       case 'memory': return renderMemoryPane(state);
       case 'inventory': return renderInventoryPane(state);
       case 'log': return renderLogPane(state, engine);
-      default: return renderCombatPane(state);
+      default: return renderCombatPane(state, engine);
     }
   }
 
