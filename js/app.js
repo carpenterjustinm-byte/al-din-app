@@ -248,6 +248,12 @@
         case 'mirror-check':
           engine.rollMirrorImageCheck();
           break;
+        case 'next-turn':
+          engine.nextTurn();
+          break;
+        case 'toggle-turn-flag':
+          engine.toggleTurnFlag(btn.getAttribute('data-flag'));
+          break;
         case 'roll-check':
           engine.rollD20Check(
             btn.getAttribute('data-label'),
