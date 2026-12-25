@@ -2196,6 +2196,146 @@ button:disabled {
 }
 
 /* ==========================================================================
+   Arabian Nights Flying Polyhedral Dice Overlay (Pointer-Safe 60fps FX)
+   ========================================================================== */
+
+.dice-fx-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  pointer-events: none;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flying-die {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 74px;
+  height: 74px;
+  margin-left: -37px;
+  margin-top: -37px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 8px 18px rgba(4, 6, 18, 0.72));
+  animation: diceFlyArc 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.flying-die-svg {
+  width: 72px;
+  height: 72px;
+  display: block;
+  overflow: visible;
+}
+
+.flying-die-tag {
+  margin-top: -2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(10, 13, 30, 0.88);
+  border: 1px solid rgba(255, 217, 120, 0.55);
+  color: #ffe394;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.flying-die.is-crit {
+  filter: drop-shadow(0 0 18px rgba(255, 224, 110, 0.95)) drop-shadow(0 0 34px rgba(255, 165, 45, 0.75));
+}
+
+.flying-die.is-fumble {
+  filter: drop-shadow(0 0 16px rgba(255, 72, 56, 0.92));
+}
+
+.flying-die.is-dropped {
+  opacity: 0.52;
+  filter: grayscale(0.55) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+}
+
+.dice-fx-banner {
+  position: absolute;
+  top: 26%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(24, 28, 62, 0.95), rgba(12, 15, 34, 0.95));
+  border: 1.5px solid var(--brass-bright);
+  color: #ffe8a3;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.65), var(--glow-gold);
+  animation: diceBannerPop 1.55s ease forwards;
+}
+
+.dice-fx-banner.tone-crit {
+  background: linear-gradient(135deg, #c9891d, #f5c54f);
+  color: #141024;
+  border-color: #fff3c4;
+}
+
+.dice-fx-banner.tone-danger {
+  border-color: #ff6e58;
+  color: #ffb8ac;
+}
+
+@keyframes diceFlyArc {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--start-x), var(--start-y), 0) scale(0.42) rotate(0deg);
+  }
+  12% {
+    opacity: 1;
+  }
+  34% {
+    opacity: 1;
+    transform: translate3d(var(--mid-x), var(--mid-y), 0) scale(1.18) rotate(var(--spin-mid));
+  }
+  44% {
+    opacity: 1;
+    transform: translate3d(var(--mid-x), var(--mid-y), 0) scale(1.04) rotate(var(--spin-mid));
+  }
+  76% {
+    opacity: 1;
+    transform: translate3d(var(--mid-x), var(--mid-y), 0) scale(1.06) rotate(var(--spin-mid));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--end-x), var(--end-y), 0) scale(0.55) rotate(var(--spin-end));
+  }
+}
+
+@keyframes diceBannerPop {
+  0%   { opacity: 0; transform: translate(-50%, 10px) scale(0.85); }
+  18%  { opacity: 1; transform: translate(-50%, 0) scale(1.03); }
+  78%  { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -14px) scale(0.95); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flying-die {
+    animation-duration: 0.9s;
+    --start-x: 0px;
+    --start-y: 12px;
+    --end-x: 0px;
+    --end-y: -12px;
+    --spin-mid: 0deg;
+    --spin-end: 0deg;
+  }
+}
+
+/* ==========================================================================
    Progressive Enhancement for Tablets & Desktop (>= 720px)
    ========================================================================== */
 
