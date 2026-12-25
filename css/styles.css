@@ -769,6 +769,102 @@ button:disabled {
   box-shadow: 0 0 0 2px rgba(155, 109, 255, 0.45), var(--shadow-card);
 }
 
+/* 5.5e Unavailable / Grayed-Out Spell State */
+.spell-compact.is-unavailable {
+  background: linear-gradient(165deg, #15172b 0%, #101222 100%);
+  border-color: rgba(145, 148, 178, 0.24);
+  border-style: dashed;
+  opacity: 0.56;
+  filter: grayscale(0.65);
+  box-shadow: none;
+}
+
+.spell-compact.is-unavailable .spell-name {
+  color: #9e9cb5;
+}
+
+.spell-lock-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: rgba(255, 90, 54, 0.2);
+  border: 1px solid rgba(255, 118, 92, 0.48);
+  color: #ffb2a3;
+  white-space: nowrap;
+}
+
+.spell-upcast-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  background: rgba(242, 191, 76, 0.2);
+  border: 1px solid rgba(255, 217, 120, 0.52);
+  color: var(--brass-bright);
+  white-space: nowrap;
+}
+
+/* Compact 1-Row 5.5e Turn Economy Bar */
+.turn-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(242, 191, 76, 0.24);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.turn-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.turn-chip {
+  flex: 1 0 auto;
+  min-height: 29px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 800;
+  border: 1px solid rgba(76, 230, 216, 0.45);
+  background: rgba(24, 165, 137, 0.16);
+  color: #7bf5e4;
+  white-space: nowrap;
+}
+
+.turn-chip.spent {
+  border-color: rgba(155, 155, 180, 0.3);
+  background: rgba(35, 38, 60, 0.65);
+  color: #8f90ad;
+  text-decoration: line-through;
+}
+
+.turn-chip.slot-spent {
+  border-color: rgba(255, 99, 71, 0.55);
+  background: rgba(224, 62, 45, 0.22);
+  color: #ffaba0;
+}
+
+.turn-next-btn {
+  flex: 0 0 auto;
+  min-height: 29px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, #f2be47, #c6841b);
+  color: #141024;
+  border: 1px solid #ffe7a3;
+  white-space: nowrap;
+}
+
 .spell-compact-top {
   display: flex;
   align-items: center;
