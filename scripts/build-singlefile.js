@@ -16,6 +16,7 @@ const css = fs.readFileSync(path.join(rootDir, 'css', 'styles.css'), 'utf8');
 const scripts = [
   'canon-data.js',
   'engine.js',
+  'dice-fx.js',
   'render.js',
   'app.js'
 ].map(function (file) {
@@ -28,7 +29,7 @@ let bundled = html
     '<style>\n' + css + '\n  </style>'
   )
   .replace(
-    /<script src="js\/canon-data\.js"><\/script>\s*<script src="js\/engine\.js"><\/script>\s*<script src="js\/render\.js"><\/script>\s*<script src="js\/app\.js"><\/script>/,
+    /<script src="js\/canon-data\.js"><\/script>[\s\S]*?<script src="js\/app\.js"><\/script>/,
     '<script>\n' + scripts.replace(/<\/script>/gi, '<\\/script>') + '\n  </script>'
   );
 
