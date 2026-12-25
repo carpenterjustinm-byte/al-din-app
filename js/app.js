@@ -14,6 +14,8 @@
     const paneEl = document.getElementById('pane-viewport');
     const modalRoot = document.getElementById('modal-root');
     const toastRegion = document.getElementById('toast-region');
+    const diceLayer = document.getElementById('dice-fx-layer');
+    const diceFx = global.AlDin.createDiceFx ? global.AlDin.createDiceFx(diceLayer) : null;
 
     let activeModal = null;
     let lastTabRendered = null;
@@ -456,6 +458,9 @@
 
     engine.subscribe(renderAll);
     engine.onToast(showToast);
+    if (diceFx) {
+      engine.onDice(function (payload) { diceFx.launch(payload); });
+    }
     renderAll();
 
     // Expose debug handle for inspection/testing
