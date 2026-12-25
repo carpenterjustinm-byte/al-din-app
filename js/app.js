@@ -149,6 +149,33 @@
         case 'select-tab':
           engine.setUi({ activeTab: btn.getAttribute('data-tab') });
           break;
+        case 'set-combat-sub':
+          engine.setUi({ combatSub: btn.getAttribute('data-sub') });
+          break;
+        case 'set-spell-filter':
+          engine.setUi({ combatSpellFilter: btn.getAttribute('data-filter') });
+          break;
+        case 'set-dip-sub':
+          engine.setUi({ diplomacySub: btn.getAttribute('data-sub') });
+          break;
+        case 'set-log-sub':
+          engine.setUi({ logSub: btn.getAttribute('data-sub') });
+          break;
+        case 'set-roll-mode':
+          engine.setUi({ rollMode: btn.getAttribute('data-mode') });
+          break;
+        case 'roll-mode-check': {
+          const mode = engine.getState().ui.rollMode || 'normal';
+          const label = btn.getAttribute('data-label');
+          const mod = parseInt(btn.getAttribute('data-mod'), 10);
+          if (mode === 'lucky') {
+            engine.rollWithLuck(label, mod, 'Rolls');
+            engine.setUi({ rollMode: 'normal' });
+          } else {
+            engine.rollD20Check(label, mod, mode, 'Rolls');
+          }
+          break;
+        }
         case 'toggle-hud-compact': {
           const cur = engine.getState().ui.hudCompact;
           const currentlyCompact = cur === null ? window.innerWidth < 720 : Boolean(cur);
@@ -258,6 +285,8 @@
           engine.setUi({ relationshipFilter: btn.getAttribute('data-filter') });
           break;
         case 'cycle-stance':
+          ev.preventDefault();
+          ev.stopPropagation();
           engine.cycleContactStance(btn.getAttribute('data-id'));
           break;
         case 'delete-contact':
