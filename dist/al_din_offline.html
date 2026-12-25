@@ -782,6 +782,102 @@ button:disabled {
   box-shadow: 0 0 0 2px rgba(155, 109, 255, 0.45), var(--shadow-card);
 }
 
+/* 5.5e Unavailable / Grayed-Out Spell State */
+.spell-compact.is-unavailable {
+  background: linear-gradient(165deg, #15172b 0%, #101222 100%);
+  border-color: rgba(145, 148, 178, 0.24);
+  border-style: dashed;
+  opacity: 0.56;
+  filter: grayscale(0.65);
+  box-shadow: none;
+}
+
+.spell-compact.is-unavailable .spell-name {
+  color: #9e9cb5;
+}
+
+.spell-lock-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: rgba(255, 90, 54, 0.2);
+  border: 1px solid rgba(255, 118, 92, 0.48);
+  color: #ffb2a3;
+  white-space: nowrap;
+}
+
+.spell-upcast-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  background: rgba(242, 191, 76, 0.2);
+  border: 1px solid rgba(255, 217, 120, 0.52);
+  color: var(--brass-bright);
+  white-space: nowrap;
+}
+
+/* Compact 1-Row 5.5e Turn Economy Bar */
+.turn-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(242, 191, 76, 0.24);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.turn-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.turn-chip {
+  flex: 1 0 auto;
+  min-height: 29px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 800;
+  border: 1px solid rgba(76, 230, 216, 0.45);
+  background: rgba(24, 165, 137, 0.16);
+  color: #7bf5e4;
+  white-space: nowrap;
+}
+
+.turn-chip.spent {
+  border-color: rgba(155, 155, 180, 0.3);
+  background: rgba(35, 38, 60, 0.65);
+  color: #8f90ad;
+  text-decoration: line-through;
+}
+
+.turn-chip.slot-spent {
+  border-color: rgba(255, 99, 71, 0.55);
+  background: rgba(224, 62, 45, 0.22);
+  color: #ffaba0;
+}
+
+.turn-next-btn {
+  flex: 0 0 auto;
+  min-height: 29px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, #f2be47, #c6841b);
+  color: #141024;
+  border: 1px solid #ffe7a3;
+  white-space: nowrap;
+}
+
 .spell-compact-top {
   display: flex;
   align-items: center;
@@ -2335,8 +2431,10 @@ button:disabled {
       id: 'shield',
       name: 'Shield',
       level: 1,
+      upcastMax: 4,
       school: 'Abjuration',
       castTime: '1 Reaction',
+      actionType: 'reaction',
       range: 'Self',
       components: 'V, S',
       duration: '1 Round',
@@ -2350,8 +2448,10 @@ button:disabled {
       id: 'misty_step',
       name: 'Misty Step',
       level: 2,
+      upcastMax: 4,
       school: 'Conjuration',
       castTime: '1 Bonus Action',
+      actionType: 'bonus',
       range: 'Self (30 ft)',
       components: 'V',
       duration: 'Instantaneous',
@@ -2385,6 +2485,7 @@ button:disabled {
       id: 'mirror_image',
       name: 'Mirror Image',
       level: 2,
+      upcastMax: 4,
       school: 'Illusion',
       castTime: '1 Action',
       range: 'Self',
@@ -2430,6 +2531,7 @@ button:disabled {
       id: 'hypnotic_pattern',
       name: 'Hypnotic Pattern',
       level: 3,
+      upcastMax: 4,
       school: 'Illusion',
       castTime: '1 Action',
       range: '120 ft (30-ft cube)',
@@ -2505,6 +2607,7 @@ button:disabled {
       id: 'disguise_self',
       name: 'Disguise Self',
       level: 1,
+      upcastMax: 4,
       school: 'Illusion',
       castTime: '1 Action',
       range: 'Self',
@@ -2711,7 +2814,14 @@ button:disabled {
           successes: 0,
           failures: 0
         },
-        mirrorImages: 0
+        mirrorImages: 0,
+        turn: {
+          actionUsed: false,
+          bonusUsed: false,
+          reactionUsed: false,
+          slotSpellCast: false,
+          quickenUsed: false
+        }
       },
       lastRoll: null,
       courtNotes: 'CRITICAL TIMELINE CONTRADICTION: Rio Espera started shifting ~2 weeks ago, predating Druid Guild’s newest ritual (~5 days ago). East Gardens meetup pending between Teagan & Princess Inesa over the rune-to-spell book. Court Scribe quoted Sazed’s hidden puzzle disk proverb word-for-word. Watch Barefoot Protocol on Balcon del Rey—keep Subtle Spell (1 SP) ready.',
@@ -3404,6 +3514,10 @@ button:disabled {
             deathSaves: {
               ...fallback.resources.deathSaves,
               ...((parsed.resources && parsed.resources.deathSaves) || {})
+            },
+            turn: {
+              ...fallback.resources.turn,
+              ...((parsed.resources && parsed.resources.turn) || {})
             }
           }
         };
@@ -3682,6 +3796,7 @@ button:disabled {
       });
       r.concentration = null;
       r.deathSaves = { successes: 0, failures: 0 };
+      r.turn = { actionUsed: false, bonusUsed: false, reactionUsed: false, slotSpellCast: false, quickenUsed: false };
       addLog(
         'Rest',
         'Long Rest Completed',
@@ -3719,9 +3834,194 @@ button:disabled {
         addLog('Combat', `Condition Removed: ${cond}`, list.length ? `Active: ${list.join(', ')}` : 'No active conditions.');
       } else {
         list.push(cond);
-        addLog('Combat', `Condition Applied: ${cond}`, `Active: ${list.join(', ')}`);
+        // 5.5e RAW: Incapacitated (and conditions that inflict it) immediately breaks Concentration
+        const breaksConc = ['Incapacitated', 'Paralyzed', 'Petrified', 'Stunned', 'Unconscious'].includes(cond);
+        if (breaksConc && state.resources.concentration) {
+          const prevConc = state.resources.concentration;
+          state.resources.concentration = null;
+          addLog('Combat', `Condition Applied: ${cond} (Broke Conc: ${prevConc})`, `5.5e: Incapacitated ends Concentration immediately.`);
+          emitToast({ tone: 'danger', title: `${cond} Broke Concentration`, body: `Lost ${prevConc} (5.5e RAW)` });
+        } else {
+          addLog('Combat', `Condition Applied: ${cond}`, `Active: ${list.join(', ')}`);
+        }
       }
       notify();
+    }
+
+    // ---- 5.5e (2024 PHB) Turn Economy & Spell Eligibility Engine ----
+
+    const INCAPACITATING_CONDITIONS = ['Incapacitated', 'Paralyzed', 'Petrified', 'Stunned', 'Unconscious'];
+
+    function getSpellActionType(spell) {
+      if (spell.actionType) return spell.actionType;
+      if (/Reaction/i.test(spell.castTime)) return 'reaction';
+      if (/Bonus/i.test(spell.castTime)) return 'bonus';
+      return 'action';
+    }
+
+    function getAvailableSlotLevels(spell) {
+      if (spell.level === 0) return [0];
+      const maxLvl = spell.upcastMax || 4;
+      const avail = [];
+      for (let l = spell.level; l <= maxLvl; l++) {
+        if (state.resources.slots[l] && state.resources.slots[l].current > 0) {
+          avail.push(l);
+        }
+      }
+      return avail;
+    }
+
+    function getSpellEligibility(spell) {
+      const r = state.resources;
+      const turn = r.turn || { actionUsed: false, bonusUsed: false, reactionUsed: false, slotSpellCast: false, quickenUsed: false };
+      const actType = getSpellActionType(spell);
+      const availSlots = getAvailableSlotLevels(spell);
+
+      // 1. Check Incapacitating conditions (5.5e: cannot take Actions, Bonus Actions, or Reactions)
+      const blockingCond = r.conditions.find(function (c) { return INCAPACITATING_CONDITIONS.includes(c); });
+      if (blockingCond) {
+        return {
+          actionType: actType,
+          availableSlots: availSlots,
+          defaultSlot: availSlots[0] || spell.level,
+          isUpcastOnly: spell.level > 0 && availSlots.length > 0 && availSlots[0] > spell.level,
+          canCastNormal: false,
+          normalReason: `${blockingCond} (Cannot Cast)`,
+          canSubtle: false,
+          subtleReason: blockingCond,
+          canQuicken: false,
+          quickenReason: blockingCond,
+          cardDisabled: true,
+          cardReason: `${blockingCond} — No Actions`
+        };
+      }
+
+      // 2. Check Spell Slot availability (5.5e: Level 1+ spells require any available slot >= spell.level)
+      const hasSlot = spell.level === 0 || availSlots.length > 0;
+      const isUpcastOnly = spell.level > 0 && availSlots.length > 0 && availSlots[0] > spell.level;
+
+      // 3. 5.5e "One Spell with a Spell Slot per Turn" + Quickened Spell Restriction
+      // Note: Reaction spells (Shield) are typically cast off-turn, so allow Reaction when Reaction is ready even if a slot was spent on Al Din's turn.
+      const blockedBySlotPerTurn = spell.level > 0 && actType !== 'reaction' && turn.slotSpellCast;
+      const blockedByQuickenSlotRule = spell.level > 0 && actType !== 'reaction' && turn.quickenUsed;
+
+      // 4. Normal Cast check
+      let canCastNormal = true;
+      let normalReason = '';
+      if (!hasSlot) {
+        canCastNormal = false;
+        normalReason = `No L${spell.level}+ Slots`;
+      } else if (blockedBySlotPerTurn) {
+        canCastNormal = false;
+        normalReason = '1 Slot/Turn (5.5e)';
+      } else if (blockedByQuickenSlotRule) {
+        canCastNormal = false;
+        normalReason = 'Quickened This Turn';
+      } else if (actType === 'action' && turn.actionUsed) {
+        canCastNormal = false;
+        normalReason = 'Action Used';
+      } else if (actType === 'bonus' && turn.bonusUsed) {
+        canCastNormal = false;
+        normalReason = 'Bonus Used';
+      } else if (actType === 'reaction' && turn.reactionUsed) {
+        canCastNormal = false;
+        normalReason = 'Reaction Used';
+      }
+
+      // 5. Subtle Spell (1 SP) check
+      let canSubtle = canCastNormal && r.sp >= 1;
+      let subtleReason = !canCastNormal ? normalReason : (r.sp < 1 ? 'Need 1 SP' : '');
+
+      // 6. Quickened Spell (2 SP) check — 5.5e RAW:
+      // - Only applies to 1-Action spells (changes casting time to Bonus Action)
+      // - Requires Bonus Action available & 2 SP
+      // - Cannot use if a Level 1+ spell was already cast this turn (nor if Quicken already used)
+      let canQuicken = true;
+      let quickenReason = '';
+      if (actType !== 'action') {
+        canQuicken = false;
+        quickenReason = actType === 'bonus' ? 'Already Bonus' : 'Reaction Only';
+      } else if (!hasSlot) {
+        canQuicken = false;
+        quickenReason = `No L${spell.level}+ Slots`;
+      } else if (turn.slotSpellCast) {
+        canQuicken = false;
+        quickenReason = 'L1+ Cast (5.5e)';
+      } else if (turn.quickenUsed) {
+        canQuicken = false;
+        quickenReason = 'Quicken Used';
+      } else if (turn.bonusUsed) {
+        canQuicken = false;
+        quickenReason = 'Bonus Used';
+      } else if (r.sp < 2) {
+        canQuicken = false;
+        quickenReason = 'Need 2 SP';
+      }
+
+      const cardDisabled = !canCastNormal && !canSubtle && !canQuicken;
+      let cardReason = '';
+      if (cardDisabled) {
+        if (!hasSlot) cardReason = `No L${spell.level}+ Slots`;
+        else if (blockedBySlotPerTurn) cardReason = '1 Slot/Turn Used (5.5e)';
+        else if (blockedByQuickenSlotRule) cardReason = 'Quickened This Turn (5.5e)';
+        else if (actType === 'action' && turn.actionUsed) cardReason = 'Action Used';
+        else if (actType === 'bonus' && turn.bonusUsed) cardReason = 'Bonus Action Used';
+        else if (actType === 'reaction' && turn.reactionUsed) cardReason = 'Reaction Used';
+      }
+
+      return {
+        actionType: actType,
+        availableSlots: availSlots,
+        defaultSlot: availSlots[0] || spell.level,
+        isUpcastOnly,
+        canCastNormal,
+        normalReason,
+        canSubtle,
+        subtleReason,
+        canQuicken,
+        quickenReason,
+        cardDisabled,
+        cardReason,
+        isOffTurnReactionHint: actType === 'reaction' && turn.slotSpellCast && canCastNormal
+      };
+    }
+
+    function nextTurn() {
+      const r = state.resources;
+      r.turn = {
+        actionUsed: false,
+        bonusUsed: false,
+        reactionUsed: false,
+        slotSpellCast: false,
+        quickenUsed: false
+      };
+      let shieldNote = '';
+      if (r.shieldActive) {
+        r.shieldActive = false;
+        shieldNote = ' · Shield (+5 AC) expired at start of turn';
+      }
+      addLog('Combat', 'New Turn Started (5.5e)', `Reset Action, Bonus, Reaction & 1-Slot/Turn limit${shieldNote}.`);
+      emitToast({
+        tone: 'info',
+        title: 'New Turn Ready',
+        body: `Action, Bonus, Reaction & Slot/Turn reset${shieldNote}`
+      });
+      notify();
+    }
+
+    function toggleTurnFlag(flag) {
+      const r = state.resources;
+      if (!r.turn) {
+        r.turn = { actionUsed: false, bonusUsed: false, reactionUsed: false, slotSpellCast: false, quickenUsed: false };
+      }
+      if (flag === 'slotSpellCast' && (r.turn.slotSpellCast || r.turn.quickenUsed)) {
+        r.turn.slotSpellCast = false;
+        r.turn.quickenUsed = false;
+        notify();
+      } else if (flag in r.turn) {
+        r.turn[flag] = !r.turn[flag];
+        notify();
+      }
     }
 
     function clearConditions() {
@@ -3910,16 +4210,35 @@ button:disabled {
       if (!spell) return;
 
       const r = state.resources;
-      const castLevel = spell.level === 0 ? 0 : Math.max(spell.level, Number(requestedLevel) || spell.level);
+      if (!r.turn) {
+        r.turn = { actionUsed: false, bonusUsed: false, reactionUsed: false, slotSpellCast: false, quickenUsed: false };
+      }
+      const elig = getSpellEligibility(spell);
+
+      // Enforce 5.5e spellcasting & metamagic eligibility rules
+      if (metamagic === 'quicken' && !elig.canQuicken) {
+        emitToast({ tone: 'danger', title: `Cannot Quicken ${spell.name}`, body: elig.quickenReason || 'Blocked by 5.5e rules.' });
+        return;
+      }
+      if (metamagic === 'subtle' && !elig.canSubtle) {
+        emitToast({ tone: 'danger', title: `Cannot Subtle-Cast ${spell.name}`, body: elig.subtleReason || 'Blocked by 5.5e rules.' });
+        return;
+      }
+      if (!metamagic && !elig.canCastNormal) {
+        emitToast({ tone: 'danger', title: `Cannot Cast ${spell.name}`, body: elig.normalReason || 'Blocked by 5.5e rules.' });
+        return;
+      }
+
+      const castLevel = spell.level === 0 ? 0 : Math.max(spell.level, Number(requestedLevel) || elig.defaultSlot || spell.level);
       const metaCost = metamagic === 'subtle' ? 1 : metamagic === 'quicken' ? 2 : 0;
       const metaLabel = metamagic === 'subtle' ? 'Subtle (1 SP)' : metamagic === 'quicken' ? 'Quicken (2 SP)' : '';
 
-      // Validate Metamagic SP first
+      // Validate Metamagic SP
       if (metaCost > 0 && r.sp < metaCost) {
         emitToast({
           tone: 'danger',
           title: `Need ${metaCost} SP for ${metamagic === 'subtle' ? 'Subtle' : 'Quicken'}`,
-          body: `Current Sorcery Points: ${r.sp}/${r.maxSp}. Melt a slot in Flexible Casting?`
+          body: `Current Sorcery Points: ${r.sp}/${r.maxSp}. Melt a slot in Flexible Casting.`
         });
         return;
       }
@@ -3931,7 +4250,7 @@ button:disabled {
           emitToast({
             tone: 'danger',
             title: `No L${castLevel} Spell Slots Left`,
-            body: `L${castLevel} is at 0/${slot ? slot.max : 0}. Upcast or create a slot with Flexible Casting.`
+            body: `L${castLevel} is at 0/${slot ? slot.max : 0}. Select a higher available slot or convert SP.`
           });
           return;
         }
@@ -3940,6 +4259,21 @@ button:disabled {
 
       if (metaCost > 0) {
         r.sp -= metaCost;
+      }
+
+      // Update 5.5e Turn Economy live!
+      if (metamagic === 'quicken') {
+        r.turn.bonusUsed = true;
+        r.turn.quickenUsed = true;
+        if (castLevel > 0) r.turn.slotSpellCast = true;
+      } else if (elig.actionType === 'action') {
+        r.turn.actionUsed = true;
+        if (castLevel > 0) r.turn.slotSpellCast = true;
+      } else if (elig.actionType === 'bonus') {
+        r.turn.bonusUsed = true;
+        if (castLevel > 0) r.turn.slotSpellCast = true;
+      } else if (elig.actionType === 'reaction') {
+        r.turn.reactionUsed = true;
       }
 
       // Side effects
@@ -4296,6 +4630,10 @@ button:disabled {
             deathSaves: {
               ...fallback.resources.deathSaves,
               ...(parsed.resources.deathSaves || {})
+            },
+            turn: {
+              ...fallback.resources.turn,
+              ...(parsed.resources.turn || {})
             }
           }
         };
@@ -4371,6 +4709,9 @@ button:disabled {
       meltSlotToSp,
       createSlotFromSp,
       castSpell,
+      getSpellEligibility,
+      nextTurn,
+      toggleTurnFlag,
       rollMirrorImageCheck,
       adjustMirrorImages,
       // Rests
@@ -4606,32 +4947,46 @@ button:disabled {
   }
 
   // =========================================================================
-  // Shared Helpers: Compact Spell Card + Roll Mode Bar + Latest Roll Strip
+  // Shared Helpers: 5.5e Turn Bar + Linked Compact Spell Card + Roll Mode Bar
   // =========================================================================
-  function renderCompactSpell(spell, state, paneContext) {
+  function renderTurnEconomyBar(state) {
+    const t = (state.resources && state.resources.turn) || {
+      actionUsed: false,
+      bonusUsed: false,
+      reactionUsed: false,
+      slotSpellCast: false,
+      quickenUsed: false
+    };
+    const slotLocked = t.slotSpellCast || t.quickenUsed;
+    return `
+      <div class="turn-bar" aria-label="5.5e Turn Economy (tap any chip to toggle)">
+        <button type="button" class="turn-chip ${t.actionUsed ? 'spent' : ''}" data-action="toggle-turn-flag" data-flag="actionUsed" title="Toggle Action">Act ${t.actionUsed ? '✗' : '✓'}</button>
+        <button type="button" class="turn-chip ${t.bonusUsed ? 'spent' : ''}" data-action="toggle-turn-flag" data-flag="bonusUsed" title="Toggle Bonus Action">Bonus ${t.bonusUsed ? '✗' : '✓'}</button>
+        <button type="button" class="turn-chip ${t.reactionUsed ? 'spent' : ''}" data-action="toggle-turn-flag" data-flag="reactionUsed" title="Toggle Reaction">React ${t.reactionUsed ? '✗' : '✓'}</button>
+        <button type="button" class="turn-chip ${slotLocked ? 'slot-spent' : ''}" data-action="toggle-turn-flag" data-flag="slotSpellCast" title="5.5e: Max 1 spell slot per turn">${slotLocked ? 'Slot 1/1' : 'Slot 0/1'}</button>
+        <button type="button" class="turn-next-btn" data-action="next-turn" title="Reset turn actions, 1-slot limit, and Shield">Next Turn ↻</button>
+      </div>
+    `;
+  }
+
+  function renderCompactSpell(spell, state, engine, paneContext) {
     const r = state.resources;
+    const elig = engine.getSpellEligibility(spell);
     const isConc = r.concentration === spell.name;
     const lvlBadge = spell.level === 0 ? 'C' : `L${spell.level}`;
-    const hasUpcast = spell.level > 0 && spell.upcastMax && spell.upcastMax > spell.level;
+    const hasUpcast = spell.level > 0 && (spell.upcastMax || 4) > spell.level;
 
     let upcastSelectHtml = '';
     if (hasUpcast) {
-      let defaultLevel = spell.level;
-      if (r.slots[defaultLevel] && r.slots[defaultLevel].current === 0) {
-        for (let l = spell.level + 1; l <= spell.upcastMax; l++) {
-          if (r.slots[l] && r.slots[l].current > 0) {
-            defaultLevel = l;
-            break;
-          }
-        }
-      }
+      const maxLvl = spell.upcastMax || 4;
       const opts = [];
-      for (let l = spell.level; l <= spell.upcastMax; l++) {
+      for (let l = spell.level; l <= maxLvl; l++) {
         const s = r.slots[l];
-        opts.push(`<option value="${l}" ${l === defaultLevel ? 'selected' : ''}>L${l} (${s.current})</option>`);
+        const empty = !s || s.current < 1;
+        opts.push(`<option value="${l}" ${l === elig.defaultSlot ? 'selected' : ''} ${empty ? 'disabled' : ''}>L${l} (${s ? s.current : 0})</option>`);
       }
       upcastSelectHtml = `
-        <select class="upcast-select" style="min-height:34px;padding:2px 6px;font-size:0.76rem;" data-upcast-for="${spell.id}-${paneContext}" aria-label="Cast level for ${esc(spell.name)}">
+        <select class="upcast-select" style="min-height:32px;padding:2px 6px;font-size:0.75rem;" data-upcast-for="${spell.id}-${paneContext}" aria-label="Cast level for ${esc(spell.name)}" ${elig.availableSlots.length === 0 ? 'disabled' : ''}>
           ${opts.join('')}
         </select>
       `;
@@ -4654,13 +5009,19 @@ button:disabled {
       `;
     }
 
+    const castLabel = spell.attackBonus ? 'Cast & Roll' : 'Cast';
+    const subtleLabel = elig.canSubtle ? 'Subtle (1)' : `Subtle · ${elig.subtleReason}`;
+    const quickenLabel = elig.canQuicken ? 'Quicken (2)' : `Quicken · ${elig.quickenReason}`;
+
     return `
-      <article class="spell-compact ${isConc ? 'is-conc-active' : ''}">
+      <article class="spell-compact ${isConc ? 'is-conc-active' : ''} ${elig.cardDisabled ? 'is-unavailable' : ''}" aria-disabled="${elig.cardDisabled}">
         <div class="spell-compact-top">
           <div class="spell-compact-title">
             <span class="spell-lvl-badge ${spell.level === 0 ? 'cantrip' : ''}">${lvlBadge}</span>
             <h3 class="spell-name" style="font-size:0.96rem;">${esc(spell.name)}</h3>
-            <span class="chip-tag ${tagCls}">${esc(primaryTag)}</span>
+            ${elig.cardDisabled
+              ? `<span class="spell-lock-badge">🔒 ${esc(elig.cardReason)}</span>`
+              : `${elig.isUpcastOnly ? `<span class="spell-upcast-badge">Upcast L${elig.defaultSlot}</span>` : `<span class="chip-tag ${tagCls}">${esc(primaryTag)}</span>`}${elig.isOffTurnReactionHint ? '<span class="chip-tag">Off-Turn React</span>' : ''}`}
             ${isConc ? '<span class="chip-tag conc">Conc</span>' : ''}
           </div>
           ${upcastSelectHtml}
@@ -4669,14 +5030,14 @@ button:disabled {
         ${mirrorMini}
 
         <div class="spell-actions" style="padding-top:4px;border-top:none;">
-          <button type="button" class="btn btn-sm btn-primary" style="min-height:35px;" data-action="cast-spell" data-spell-id="${spell.id}" data-pane="${paneContext}" data-meta="">
-            ${spell.attackBonus ? 'Cast & Roll' : 'Cast'}
+          <button type="button" class="btn btn-sm btn-primary" style="min-height:35px;" data-action="cast-spell" data-spell-id="${spell.id}" data-pane="${paneContext}" data-meta="" ${!elig.canCastNormal ? 'disabled' : ''} title="${esc(elig.normalReason || 'Cast spell')}">
+            ${elig.canCastNormal ? castLabel : esc(elig.normalReason)}
           </button>
-          <button type="button" class="meta-btn subtle" style="min-height:35px;" data-action="cast-spell" data-spell-id="${spell.id}" data-pane="${paneContext}" data-meta="subtle">
-            Subtle (1)
+          <button type="button" class="meta-btn subtle" style="min-height:35px;" data-action="cast-spell" data-spell-id="${spell.id}" data-pane="${paneContext}" data-meta="subtle" ${!elig.canSubtle ? 'disabled' : ''} title="${esc(elig.subtleReason || 'Subtle Spell (1 SP)')}">
+            ${elig.canSubtle ? 'Subtle (1)' : esc(subtleLabel)}
           </button>
-          <button type="button" class="meta-btn" style="min-height:35px;" data-action="cast-spell" data-spell-id="${spell.id}" data-pane="${paneContext}" data-meta="quicken">
-            Quicken (2)
+          <button type="button" class="meta-btn" style="min-height:35px;" data-action="cast-spell" data-spell-id="${spell.id}" data-pane="${paneContext}" data-meta="quicken" ${!elig.canQuicken ? 'disabled' : ''} title="${esc(elig.quickenReason || 'Quickened Spell (2 SP)')}">
+            ${elig.canQuicken ? 'Quicken (2)' : esc(quickenLabel)}
           </button>
         </div>
 
@@ -4732,7 +5093,7 @@ button:disabled {
   // =========================================================================
   // Pane 1: Combat (Instant Cockpit — Zero Scroll to Cast!)
   // =========================================================================
-  function renderCombatPane(state) {
+  function renderCombatPane(state, engine) {
     const r = state.resources;
     const sub = state.ui.combatSub || 'spells';
     const spellFilter = state.ui.combatSpellFilter || 'all';
@@ -4796,6 +5157,7 @@ button:disabled {
           <button type="button" class="btn ${r.fireResistanceActive ? 'btn-ember' : ''}" data-action="toggle-fire-res" data-spend="true">${r.fireResistanceActive ? '🔥 Res ON' : '🔥 Res 1SP'}</button>
           <button type="button" class="btn" data-action="spend-luck-last" ${r.luck < 1 ? 'disabled' : ''}>🍀 Reroll</button>
         </div>
+        ${renderTurnEconomyBar(state)}
       </section>
     `;
 
@@ -4817,7 +5179,7 @@ button:disabled {
           <button type="button" class="filter-pill ${spellFilter === 'utility' ? 'active' : ''}" data-action="set-spell-filter" data-filter="utility">Def / Move</button>
         </div>
         <div class="spell-grid">
-          ${combatSpells.map(function (s) { return renderCompactSpell(s, state, 'combat'); }).join('')}
+          ${combatSpells.map(function (s) { return renderCompactSpell(s, state, engine, 'combat'); }).join('')}
         </div>
       `;
     } else if (sub === 'status') {
@@ -4939,7 +5301,7 @@ button:disabled {
   // =========================================================================
   // Pane 2: Diplomacy (Sub-Tabbed: Checks | Spells | Court Dossier)
   // =========================================================================
-  function renderDiplomacyPane(state) {
+  function renderDiplomacyPane(state, engine) {
     const sub = state.ui.diplomacySub || 'checks';
     const dipSpells = Canon.SPELLS.filter(function (s) { return s.panes.includes('diplomacy'); });
     const dipSkills = Canon.DIPLOMACY_SKILL_IDS.map(function (id) {
@@ -4982,8 +5344,15 @@ button:disabled {
       `;
     } else if (sub === 'spells') {
       bodyHtml = `
+        <section class="compact-ribbon" style="padding:7px 8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-family:var(--font-mono);font-size:0.75rem;color:var(--brass-bright);">
+            <span>Slots: L1 ${state.resources.slots[1].current}/${state.resources.slots[1].max} · L2 ${state.resources.slots[2].current}/${state.resources.slots[2].max} · L3 ${state.resources.slots[3].current}/${state.resources.slots[3].max} · L4 ${state.resources.slots[4].current}/${state.resources.slots[4].max}</span>
+            <span style="color:#ff9c80;">SP ${state.resources.sp}/${state.resources.maxSp}</span>
+          </div>
+          ${renderTurnEconomyBar(state)}
+        </section>
         <div class="spell-grid">
-          ${dipSpells.map(function (s) { return renderCompactSpell(s, state, 'diplomacy'); }).join('')}
+          ${dipSpells.map(function (s) { return renderCompactSpell(s, state, engine, 'diplomacy'); }).join('')}
         </div>
       `;
     } else {
@@ -5683,14 +6052,14 @@ button:disabled {
 
   function renderActivePane(state, engine) {
     switch (state.ui.activeTab) {
-      case 'combat': return renderCombatPane(state);
-      case 'diplomacy': return renderDiplomacyPane(state);
+      case 'combat': return renderCombatPane(state, engine);
+      case 'diplomacy': return renderDiplomacyPane(state, engine);
       case 'skills': return renderSkillsPane(state);
       case 'relationships': return renderRelationshipsPane(state);
       case 'memory': return renderMemoryPane(state);
       case 'inventory': return renderInventoryPane(state);
       case 'log': return renderLogPane(state, engine);
-      default: return renderCombatPane(state);
+      default: return renderCombatPane(state, engine);
     }
   }
 
@@ -5955,6 +6324,12 @@ button:disabled {
           break;
         case 'mirror-check':
           engine.rollMirrorImageCheck();
+          break;
+        case 'next-turn':
+          engine.nextTurn();
+          break;
+        case 'toggle-turn-flag':
+          engine.toggleTurnFlag(btn.getAttribute('data-flag'));
           break;
         case 'roll-check':
           engine.rollD20Check(
