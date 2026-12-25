@@ -1,0 +1,19 @@
+{
+  "name": "Al Din — Live Campaign Dossier",
+  "short_name": "Al Din",
+  "description": "Level 7 Draconic Bloodline Sorcerer (Fire) / Wayfarer / Diamond Guild live-play D&D 5e companion.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#232d35",
+  "theme_color": "#232d35",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
