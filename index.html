@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <meta name="theme-color" content="#232d35">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Al Din">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23232d35'/%3E%3Ccircle cx='32' cy='32' r='26' fill='%238c2418' stroke='%23c99438' stroke-width='3'/%3E%3Cpath d='M32 13c6 8 12 14 12 24a12 12 0 1 1-24 0c0-6 3-11 6-15 1 4 4 7 6 7 1-5 1-11 0-16z' fill='%23ffd98a'/%3E%3C/svg%3E">
+  <title>Al Din — Mobile Live-Play Dossier (Lvl 7 Draconic Sorcerer)</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- Sticky Mobile-First Chrome (Compact Pocket HUD + Single-Row Pill Nav) -->
+    <div id="sticky-chrome" class="sticky-chrome">
+      <header id="primary-hud" class="hud" aria-label="Al Din Primary Status HUD">
+        <div class="hud-fallback">
+          <strong>Al Din</strong> · Lvl 7 Draconic Sorcerer (Fire) · HP 34/51 · AC 16 · SP 1/7 · 500 GP
+        </div>
+      </header>
+
+      <nav id="pill-nav" class="pill-nav" role="tablist" aria-label="Live Play Sections"></nav>
+    </div>
+
+    <!-- Main Scrollable Viewport (Pre-populated fallback so mobile previewers never show a blank screen) -->
+    <main id="pane-viewport" class="pane-viewport" tabindex="-1">
+      <div id="boot-fallback" class="ledger-card brass-accent" style="margin:12px;">
+        <h2 class="card-title">Al Din — Quick Fallback Reference</h2>
+        <p style="margin:6px 0 10px;font-size:0.86rem;color:#7a2216;font-weight:700;">
+          Loading interactive sheet… If controls do not appear within 1 second, this mobile file viewer (such as iOS Files Quick Look, Google Drive preview, or Gmail) has blocked JavaScript. Open this file in <strong>Safari</strong> or <strong>Chrome</strong>, or use a hosted web URL.
+        </p>
+        <ul style="margin:0;padding-left:18px;font-size:0.85rem;line-height:1.55;">
+          <li><strong>HP:</strong> 34/51 (Temp 0) · <strong>AC:</strong> 16 (Shield → 21) · <strong>EXP:</strong> 26,008 / 34,000 · <strong>Gold:</strong> 500 GP</li>
+          <li><strong>Slots:</strong> L1 1/4 · L2 0/3 · L3 3/3 · L4 1/1 · <strong>SP:</strong> 1/7 · <strong>Luck:</strong> 2/3 · <strong>HD:</strong> 5/7d6</li>
+          <li><strong>Spell Save DC:</strong> 15 · <strong>Spell Attack:</strong> +7 · <strong>Elemental Affinity:</strong> +4 Fire</li>
+          <li><strong>Saves:</strong> STR -1, DEX +3, CON +4★, INT 0, WIS +1, CHA +7★</li>
+          <li><strong>Key Skills:</strong> Persuasion +7, Deception +7, Sleight of Hand +6, Stealth +6, Thieves' Tools +6</li>
+        </ul>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal Layer -->
+  <div id="modal-root" class="modal-root" aria-hidden="true"></div>
+
+  <!-- Live Toast Banner Stack -->
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Zero-Dependency Offline Scripts (Works via file:// and HTTP) -->
+  <script src="js/canon-data.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
