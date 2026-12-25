@@ -1,5 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
-  <rect width="192" height="192" rx="44" fill="#232d35"/>
-  <circle cx="96" cy="96" r="76" fill="#8c2418" stroke="#c99438" stroke-width="8"/>
-  <path d="M96 36c18 24 36 42 36 72a36 36 0 1 1-72 0c0-18 9-33 18-45 3 12 12 21 18 21 3-15 3-33 0-48z" fill="#ffd98a"/>
+  <defs>
+    <radialGradient id="sky" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#271c54"/>
+      <stop offset="100%" stop-color="#0c0f22"/>
+    </radialGradient>
+    <radialGradient id="flame" cx="45%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#ff8c42"/>
+      <stop offset="60%" stop-color="#d93226"/>
+      <stop offset="100%" stop-color="#4d0d21"/>
+    </radialGradient>
+  </defs>
+  <rect width="192" height="192" rx="44" fill="url(#sky)"/>
+  <circle cx="96" cy="96" r="76" fill="url(#flame)" stroke="#ffd978" stroke-width="7"/>
+  <path d="M96 34c18 24 36 42 36 74a36 36 0 1 1-72 0c0-18 9-33 18-45 3 12 12 21 18 21 3-15 3-34 0-50z" fill="#ffe799"/>
+  <circle cx="44" cy="40" r="4" fill="#6ef7e2"/>
+  <circle cx="150" cy="46" r="3" fill="#ffd978"/>
 </svg>
