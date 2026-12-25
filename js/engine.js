@@ -111,6 +111,10 @@
             deathSaves: {
               ...fallback.resources.deathSaves,
               ...((parsed.resources && parsed.resources.deathSaves) || {})
+            },
+            turn: {
+              ...fallback.resources.turn,
+              ...((parsed.resources && parsed.resources.turn) || {})
             }
           }
         };
@@ -389,6 +393,7 @@
       });
       r.concentration = null;
       r.deathSaves = { successes: 0, failures: 0 };
+      r.turn = { actionUsed: false, bonusUsed: false, reactionUsed: false, slotSpellCast: false, quickenUsed: false };
       addLog(
         'Rest',
         'Long Rest Completed',
@@ -426,9 +431,194 @@
         addLog('Combat', `Condition Removed: ${cond}`, list.length ? `Active: ${list.join(', ')}` : 'No active conditions.');
       } else {
         list.push(cond);
-        addLog('Combat', `Condition Applied: ${cond}`, `Active: ${list.join(', ')}`);
+        // 5.5e RAW: Incapacitated (and conditions that inflict it) immediately breaks Concentration
+        const breaksConc = ['Incapacitated', 'Paralyzed', 'Petrified', 'Stunned', 'Unconscious'].includes(cond);
+        if (breaksConc && state.resources.concentration) {
+          const prevConc = state.resources.concentration;
+          state.resources.concentration = null;
+          addLog('Combat', `Condition Applied: ${cond} (Broke Conc: ${prevConc})`, `5.5e: Incapacitated ends Concentration immediately.`);
+          emitToast({ tone: 'danger', title: `${cond} Broke Concentration`, body: `Lost ${prevConc} (5.5e RAW)` });
+        } else {
+          addLog('Combat', `Condition Applied: ${cond}`, `Active: ${list.join(', ')}`);
+        }
       }
       notify();
+    }
+
+    // ---- 5.5e (2024 PHB) Turn Economy & Spell Eligibility Engine ----
+
+    const INCAPACITATING_CONDITIONS = ['Incapacitated', 'Paralyzed', 'Petrified', 'Stunned', 'Unconscious'];
+
+    function getSpellActionType(spell) {
+      if (spell.actionType) return spell.actionType;
+      if (/Reaction/i.test(spell.castTime)) return 'reaction';
+      if (/Bonus/i.test(spell.castTime)) return 'bonus';
+      return 'action';
+    }
+
+    function getAvailableSlotLevels(spell) {
+      if (spell.level === 0) return [0];
+      const maxLvl = spell.upcastMax || 4;
+      const avail = [];
+      for (let l = spell.level; l <= maxLvl; l++) {
+        if (state.resources.slots[l] && state.resources.slots[l].current > 0) {
+          avail.push(l);
+        }
+      }
+      return avail;
+    }
+
+    function getSpellEligibility(spell) {
+      const r = state.resources;
+      const turn = r.turn || { actionUsed: false, bonusUsed: false, reactionUsed: false, slotSpellCast: false, quickenUsed: false };
+      const actType = getSpellActionType(spell);
+      const availSlots = getAvailableSlotLevels(spell);
+
+      // 1. Check Incapacitating conditions (5.5e: cannot take Actions, Bonus Actions, or Reactions)
+      const blockingCond = r.conditions.find(function (c) { return INCAPACITATING_CONDITIONS.includes(c); });
+      if (blockingCond) {
+        return {
+          actionType: actType,
+          availableSlots: availSlots,
+          defaultSlot: availSlots[0] || spell.level,
+          isUpcastOnly: spell.level > 0 && availSlots.length > 0 && availSlots[0] > spell.level,
+          canCastNormal: false,
+          normalReason: `${blockingCond} (Cannot Cast)`,
+          canSubtle: false,
+          subtleReason: blockingCond,
+          canQuicken: false,
+          quickenReason: blockingCond,
+          cardDisabled: true,
+          cardReason: `${blockingCond} — No Actions`
+        };
+      }
+
+      // 2. Check Spell Slot availability (5.5e: Level 1+ spells require any available slot >= spell.level)
+      const hasSlot = spell.level === 0 || availSlots.length > 0;
+      const isUpcastOnly = spell.level > 0 && availSlots.length > 0 && availSlots[0] > spell.level;
+
+      // 3. 5.5e "One Spell with a Spell Slot per Turn" + Quickened Spell Restriction
+      // Note: Reaction spells (Shield) are typically cast off-turn, so allow Reaction when Reaction is ready even if a slot was spent on Al Din's turn.
+      const blockedBySlotPerTurn = spell.level > 0 && actType !== 'reaction' && turn.slotSpellCast;
+      const blockedByQuickenSlotRule = spell.level > 0 && actType !== 'reaction' && turn.quickenUsed;
+
+      // 4. Normal Cast check
+      let canCastNormal = true;
+      let normalReason = '';
+      if (!hasSlot) {
+        canCastNormal = false;
+        normalReason = `No L${spell.level}+ Slots`;
+      } else if (blockedBySlotPerTurn) {
+        canCastNormal = false;
+        normalReason = '1 Slot/Turn (5.5e)';
+      } else if (blockedByQuickenSlotRule) {
+        canCastNormal = false;
+        normalReason = 'Quickened This Turn';
+      } else if (actType === 'action' && turn.actionUsed) {
+        canCastNormal = false;
+        normalReason = 'Action Used';
+      } else if (actType === 'bonus' && turn.bonusUsed) {
+        canCastNormal = false;
+        normalReason = 'Bonus Used';
+      } else if (actType === 'reaction' && turn.reactionUsed) {
+        canCastNormal = false;
+        normalReason = 'Reaction Used';
+      }
+
+      // 5. Subtle Spell (1 SP) check
+      let canSubtle = canCastNormal && r.sp >= 1;
+      let subtleReason = !canCastNormal ? normalReason : (r.sp < 1 ? 'Need 1 SP' : '');
+
+      // 6. Quickened Spell (2 SP) check — 5.5e RAW:
+      // - Only applies to 1-Action spells (changes casting time to Bonus Action)
+      // - Requires Bonus Action available & 2 SP
+      // - Cannot use if a Level 1+ spell was already cast this turn (nor if Quicken already used)
+      let canQuicken = true;
+      let quickenReason = '';
+      if (actType !== 'action') {
+        canQuicken = false;
+        quickenReason = actType === 'bonus' ? 'Already Bonus' : 'Reaction Only';
+      } else if (!hasSlot) {
+        canQuicken = false;
+        quickenReason = `No L${spell.level}+ Slots`;
+      } else if (turn.slotSpellCast) {
+        canQuicken = false;
+        quickenReason = 'L1+ Cast (5.5e)';
+      } else if (turn.quickenUsed) {
+        canQuicken = false;
+        quickenReason = 'Quicken Used';
+      } else if (turn.bonusUsed) {
+        canQuicken = false;
+        quickenReason = 'Bonus Used';
+      } else if (r.sp < 2) {
+        canQuicken = false;
+        quickenReason = 'Need 2 SP';
+      }
+
+      const cardDisabled = !canCastNormal && !canSubtle && !canQuicken;
+      let cardReason = '';
+      if (cardDisabled) {
+        if (!hasSlot) cardReason = `No L${spell.level}+ Slots`;
+        else if (blockedBySlotPerTurn) cardReason = '1 Slot/Turn Used (5.5e)';
+        else if (blockedByQuickenSlotRule) cardReason = 'Quickened This Turn (5.5e)';
+        else if (actType === 'action' && turn.actionUsed) cardReason = 'Action Used';
+        else if (actType === 'bonus' && turn.bonusUsed) cardReason = 'Bonus Action Used';
+        else if (actType === 'reaction' && turn.reactionUsed) cardReason = 'Reaction Used';
+      }
+
+      return {
+        actionType: actType,
+        availableSlots: availSlots,
+        defaultSlot: availSlots[0] || spell.level,
+        isUpcastOnly,
+        canCastNormal,
+        normalReason,
+        canSubtle,
+        subtleReason,
+        canQuicken,
+        quickenReason,
+        cardDisabled,
+        cardReason,
+        isOffTurnReactionHint: actType === 'reaction' && turn.slotSpellCast && canCastNormal
+      };
+    }
+
+    function nextTurn() {
+      const r = state.resources;
+      r.turn = {
+        actionUsed: false,
+        bonusUsed: false,
+        reactionUsed: false,
+        slotSpellCast: false,
+        quickenUsed: false
+      };
+      let shieldNote = '';
+      if (r.shieldActive) {
+        r.shieldActive = false;
+        shieldNote = ' · Shield (+5 AC) expired at start of turn';
+      }
+      addLog('Combat', 'New Turn Started (5.5e)', `Reset Action, Bonus, Reaction & 1-Slot/Turn limit${shieldNote}.`);
+      emitToast({
+        tone: 'info',
+        title: 'New Turn Ready',
+        body: `Action, Bonus, Reaction & Slot/Turn reset${shieldNote}`
+      });
+      notify();
+    }
+
+    function toggleTurnFlag(flag) {
+      const r = state.resources;
+      if (!r.turn) {
+        r.turn = { actionUsed: false, bonusUsed: false, reactionUsed: false, slotSpellCast: false, quickenUsed: false };
+      }
+      if (flag === 'slotSpellCast' && (r.turn.slotSpellCast || r.turn.quickenUsed)) {
+        r.turn.slotSpellCast = false;
+        r.turn.quickenUsed = false;
+        notify();
+      } else if (flag in r.turn) {
+        r.turn[flag] = !r.turn[flag];
+        notify();
+      }
     }
 
     function clearConditions() {
@@ -617,16 +807,35 @@
       if (!spell) return;
 
       const r = state.resources;
-      const castLevel = spell.level === 0 ? 0 : Math.max(spell.level, Number(requestedLevel) || spell.level);
+      if (!r.turn) {
+        r.turn = { actionUsed: false, bonusUsed: false, reactionUsed: false, slotSpellCast: false, quickenUsed: false };
+      }
+      const elig = getSpellEligibility(spell);
+
+      // Enforce 5.5e spellcasting & metamagic eligibility rules
+      if (metamagic === 'quicken' && !elig.canQuicken) {
+        emitToast({ tone: 'danger', title: `Cannot Quicken ${spell.name}`, body: elig.quickenReason || 'Blocked by 5.5e rules.' });
+        return;
+      }
+      if (metamagic === 'subtle' && !elig.canSubtle) {
+        emitToast({ tone: 'danger', title: `Cannot Subtle-Cast ${spell.name}`, body: elig.subtleReason || 'Blocked by 5.5e rules.' });
+        return;
+      }
+      if (!metamagic && !elig.canCastNormal) {
+        emitToast({ tone: 'danger', title: `Cannot Cast ${spell.name}`, body: elig.normalReason || 'Blocked by 5.5e rules.' });
+        return;
+      }
+
+      const castLevel = spell.level === 0 ? 0 : Math.max(spell.level, Number(requestedLevel) || elig.defaultSlot || spell.level);
       const metaCost = metamagic === 'subtle' ? 1 : metamagic === 'quicken' ? 2 : 0;
       const metaLabel = metamagic === 'subtle' ? 'Subtle (1 SP)' : metamagic === 'quicken' ? 'Quicken (2 SP)' : '';
 
-      // Validate Metamagic SP first
+      // Validate Metamagic SP
       if (metaCost > 0 && r.sp < metaCost) {
         emitToast({
           tone: 'danger',
           title: `Need ${metaCost} SP for ${metamagic === 'subtle' ? 'Subtle' : 'Quicken'}`,
-          body: `Current Sorcery Points: ${r.sp}/${r.maxSp}. Melt a slot in Flexible Casting?`
+          body: `Current Sorcery Points: ${r.sp}/${r.maxSp}. Melt a slot in Flexible Casting.`
         });
         return;
       }
@@ -638,7 +847,7 @@
           emitToast({
             tone: 'danger',
             title: `No L${castLevel} Spell Slots Left`,
-            body: `L${castLevel} is at 0/${slot ? slot.max : 0}. Upcast or create a slot with Flexible Casting.`
+            body: `L${castLevel} is at 0/${slot ? slot.max : 0}. Select a higher available slot or convert SP.`
           });
           return;
         }
@@ -647,6 +856,21 @@
 
       if (metaCost > 0) {
         r.sp -= metaCost;
+      }
+
+      // Update 5.5e Turn Economy live!
+      if (metamagic === 'quicken') {
+        r.turn.bonusUsed = true;
+        r.turn.quickenUsed = true;
+        if (castLevel > 0) r.turn.slotSpellCast = true;
+      } else if (elig.actionType === 'action') {
+        r.turn.actionUsed = true;
+        if (castLevel > 0) r.turn.slotSpellCast = true;
+      } else if (elig.actionType === 'bonus') {
+        r.turn.bonusUsed = true;
+        if (castLevel > 0) r.turn.slotSpellCast = true;
+      } else if (elig.actionType === 'reaction') {
+        r.turn.reactionUsed = true;
       }
 
       // Side effects
@@ -1003,6 +1227,10 @@
             deathSaves: {
               ...fallback.resources.deathSaves,
               ...(parsed.resources.deathSaves || {})
+            },
+            turn: {
+              ...fallback.resources.turn,
+              ...(parsed.resources.turn || {})
             }
           }
         };
@@ -1078,6 +1306,9 @@
       meltSlotToSp,
       createSlotFromSp,
       castSpell,
+      getSpellEligibility,
+      nextTurn,
+      toggleTurnFlag,
       rollMirrorImageCheck,
       adjustMirrorImages,
       // Rests
