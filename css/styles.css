@@ -157,7 +157,7 @@ button:disabled {
   background: linear-gradient(160deg, #16183a 0%, #0d1026 55%, #191330 100%);
   color: var(--ink-primary);
   border-bottom: 2px solid var(--brass);
-  padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) 9px 6px;
 }
 
 .hud-fallback {
@@ -538,12 +538,12 @@ button:disabled {
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
   scroll-snap-type: x proximity;
-  padding: 8px 10px;
+  padding: 6px 9px;
   background: linear-gradient(180deg, #151936 0%, #10132b 100%);
   border-bottom: 1px solid rgba(242, 191, 76, 0.34);
   scrollbar-width: none;
@@ -558,11 +558,11 @@ button:disabled {
   scroll-snap-align: start;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 6px 14px;
+  gap: 5px;
+  min-height: 35px;
+  padding: 5px 12px;
   border-radius: var(--radius-pill);
-  font-size: 0.86rem;
+  font-size: 0.82rem;
   font-weight: 700;
   white-space: nowrap;
   color: #dfd1b8;
@@ -603,13 +603,330 @@ button:disabled {
 
 .pane-viewport {
   flex: 1 0 auto;
-  padding: 12px 10px calc(92px + env(safe-area-inset-bottom, 0px));
+  padding: 9px 9px calc(76px + env(safe-area-inset-bottom, 0px));
 }
 
 .pane-section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 9px;
+}
+
+/* ==========================================================================
+   Compact Live-Session Cockpit Components (Minimal Scrolling!)
+   ========================================================================== */
+
+.sub-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 5px;
+  background: rgba(11, 14, 34, 0.82);
+  border: 1px solid rgba(242, 191, 76, 0.32);
+  border-radius: var(--radius-md);
+  padding: 4px;
+}
+
+.sub-tab {
+  min-height: 36px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #cfc0de;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.sub-tab.active {
+  background: linear-gradient(135deg, #f2be47 0%, #c6841b 100%);
+  color: #141024;
+  box-shadow: 0 2px 8px rgba(242, 191, 76, 0.28);
+}
+
+/* Ultra-Compact 4-Across Slots + 3-Across Pools Ribbon */
+.compact-ribbon {
+  background: linear-gradient(180deg, #1b2042 0%, #151935 100%);
+  border: 1px solid rgba(242, 191, 76, 0.34);
+  border-radius: var(--radius-md);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  box-shadow: var(--shadow-card);
+}
+
+.mini-slot-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.mini-slot-tile {
+  background: rgba(11, 14, 34, 0.78);
+  border: 1px solid rgba(242, 191, 76, 0.36);
+  border-radius: 8px;
+  padding: 5px 4px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mini-slot-tile.empty {
+  border-style: dashed;
+  border-color: rgba(242, 191, 76, 0.18);
+  opacity: 0.65;
+}
+
+.mini-slot-lbl {
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--brass-bright);
+  letter-spacing: 0.04em;
+}
+
+.mini-slot-val {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #fff8ea;
+}
+
+.mini-slot-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+}
+
+.tiny-pm {
+  min-height: 24px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 800;
+  background: rgba(242, 191, 76, 0.14);
+  border: 1px solid rgba(242, 191, 76, 0.32);
+  color: var(--brass-bright);
+}
+
+.mini-pool-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.mini-pool-tile {
+  background: rgba(11, 14, 34, 0.78);
+  border: 1px solid rgba(242, 191, 76, 0.28);
+  border-radius: 8px;
+  padding: 5px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mini-pool-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.quick-action-strip {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.quick-action-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.quick-action-strip > button {
+  flex: 1 0 auto;
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 0.74rem;
+}
+
+/* Compact Spell Card (One-tap Cast/Subtle/Quicken + Collapsible Details) */
+.spell-compact {
+  background: linear-gradient(165deg, #21264d 0%, #161a38 100%);
+  border: 1px solid rgba(242, 191, 76, 0.34);
+  border-radius: var(--radius-md);
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: var(--shadow-card);
+}
+
+.spell-compact.is-conc-active {
+  border-color: #bc9aff;
+  box-shadow: 0 0 0 2px rgba(155, 109, 255, 0.45), var(--shadow-card);
+}
+
+.spell-compact-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.spell-compact-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.spell-details-box {
+  margin-top: 2px;
+}
+
+.spell-details-box summary {
+  cursor: pointer;
+  font-size: 0.74rem;
+  color: #bfb0d4;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.spell-details-box summary::-webkit-details-marker {
+  display: none;
+}
+
+.spell-details-body {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(242, 191, 76, 0.22);
+  font-size: 0.8rem;
+  color: #dfd3bc;
+}
+
+/* Roll Mode Bar (Makes all 18 skills single-row one-tap rollers!) */
+.roll-mode-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  background: rgba(11, 14, 34, 0.85);
+  border: 1px solid rgba(242, 191, 76, 0.34);
+  border-radius: var(--radius-md);
+  padding: 4px;
+}
+
+.mode-btn {
+  min-height: 34px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #d6c7ab;
+  text-align: center;
+}
+
+.mode-btn.active-normal { background: linear-gradient(135deg, #f2be47, #c6841b); color: #141024; }
+.mode-btn.active-advantage { background: linear-gradient(135deg, #24d0bc, #118274); color: #061c1a; }
+.mode-btn.active-disadvantage { background: linear-gradient(135deg, #f25236, #b8251a); color: #fff8f5; }
+.mode-btn.active-lucky { background: linear-gradient(135deg, #a77bff, #6c3de8); color: #ffffff; }
+
+/* Ultra-Compact 2-Column Tap-to-Roll Skill Grid */
+.compact-skill-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.compact-skill-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--parchment-card-alt);
+  border: 1px solid rgba(242, 191, 76, 0.24);
+  text-align: left;
+  color: #fdf6e6;
+}
+
+.compact-skill-btn.proficient {
+  border-color: rgba(242, 191, 76, 0.58);
+  background: linear-gradient(135deg, rgba(242, 191, 76, 0.16) 0%, #1f2447 65%);
+}
+
+.compact-skill-btn:hover {
+  border-color: var(--brass-bright);
+}
+
+.compact-skill-name {
+  font-size: 0.81rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.compact-skill-sub {
+  font-size: 0.67rem;
+  color: #b7a8cc;
+}
+
+/* Collapsible Contact & Memory Accordions */
+.accordion-card {
+  background: var(--parchment-card-alt);
+  border: 1px solid rgba(242, 191, 76, 0.28);
+  border-radius: var(--radius-md);
+  padding: 9px 11px;
+  box-shadow: var(--shadow-card);
+}
+
+.accordion-card summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.accordion-card summary::-webkit-details-marker {
+  display: none;
+}
+
+.accordion-body {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(242, 191, 76, 0.26);
+  font-size: 0.82rem;
+  color: #e4d8c2;
+}
+
+.inv-compact-row {
+  background: var(--parchment-card-alt);
+  border: 1px solid rgba(242, 191, 76, 0.28);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.inv-compact-row.loc-Used {
+  opacity: 0.52;
+}
+
+.inv-compact-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
 }
 
 /* ==========================================================================
