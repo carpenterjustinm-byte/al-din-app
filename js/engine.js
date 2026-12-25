@@ -68,6 +68,7 @@
     let state = loadState();
     const listeners = [];
     const toastListeners = [];
+    const diceListeners = [];
 
     function notify(skipSave) {
       if (!skipSave) {
@@ -81,6 +82,12 @@
     function emitToast(toast) {
       toastListeners.forEach(function (fn) {
         fn(toast);
+      });
+    }
+
+    function emitDice(payload) {
+      diceListeners.forEach(function (fn) {
+        fn(payload);
       });
     }
 
@@ -371,6 +378,11 @@
         tone: 'success',
         title: `Hit Die: [${d}] + ${r.hdConMod} = +${heal} HP`,
         body: `HP ${r.hp}/${r.maxHp} · Hit Dice left: ${r.hd}/${r.maxHd}d6`
+      });
+      emitDice({
+        banner: `Hit Die +${heal} HP`,
+        bannerTone: 'gold',
+        dice: [{ sides: r.hdDie, value: d, theme: 'heal', tag: '+' + r.hdConMod }]
       });
       notify();
       return { die: d, mod: r.hdConMod, heal, actual, hp: r.hp, hd: r.hd };
@@ -663,6 +675,11 @@
       }
       addLog('Rolls', `Death Save: ${d}`, msg);
       emitToast({ tone, title: `Death Save: ${d}`, body: msg });
+      emitDice({
+        banner: d === 20 ? 'NAT 20! +1 HP!' : d >= 10 ? `Death Save Pass (${d})` : `Death Save Fail (${d})`,
+        bannerTone: d === 20 ? 'crit' : d >= 10 ? 'gold' : 'danger',
+        dice: [{ sides: 20, value: d, theme: d >= 10 ? 'heal' : 'danger', tag: 'Death' }]
+      });
       notify();
     }
 
@@ -717,6 +734,17 @@
         body: `d20 ${diceStr} ${formatSigned(mod)}${natNote}`,
         canLucky: state.resources.luck > 0
       });
+      const fxDice = d2 !== null
+        ? [
+            { sides: 20, value: d1, theme: rollMode === 'advantage' ? 'heal' : 'danger', dropped: d1 !== chosen, tag: d1 === chosen ? 'Kept' : 'Drop' },
+            { sides: 20, value: d2, theme: rollMode === 'advantage' ? 'heal' : 'danger', dropped: d2 !== chosen || d1 === d2, tag: (d2 === chosen && d1 !== d2) ? 'Kept' : (d1 === d2 ? 'Tie' : 'Drop') }
+          ]
+        : [{ sides: 20, value: d1, theme: 'gold', tag: formatSigned(mod) }];
+      emitDice({
+        banner: `${label}: ${total}${chosen === 20 ? ' ✨ NAT 20!' : chosen === 1 ? ' 💀 NAT 1' : ''}`,
+        bannerTone: chosen === 20 ? 'crit' : chosen === 1 ? 'danger' : 'gold',
+        dice: fxDice
+      });
       notify();
       return rollObj;
     }
@@ -758,6 +786,14 @@
         title: `🍀 ${label} (Lucky): ${total}`,
         body: `[${d1}, ${d2}] → ${chosen} ${formatSigned(mod)} · Luck ${r.luck}/${r.maxLuck}`
       });
+      emitDice({
+        banner: `🍀 ${label}: ${total}`,
+        bannerTone: chosen === 20 ? 'crit' : 'gold',
+        dice: [
+          { sides: 20, value: d1, theme: 'lucky', dropped: d1 !== chosen, tag: 'Luck' },
+          { sides: 20, value: d2, theme: 'lucky', dropped: d2 !== chosen && d1 !== d2, tag: 'Luck' }
+        ]
+      });
       notify();
       return rollObj;
     }
@@ -795,6 +831,11 @@
         tone: 'brass',
         title: `🍀 Lucky Reroll (${prev.label}): ${total}`,
         body: `Extra d20: [${extra}] → Best ${chosen} ${formatSigned(prev.mod)} · Luck ${r.luck}/${r.maxLuck}`
+      });
+      emitDice({
+        banner: `🍀 Lucky Reroll: ${total}`,
+        bannerTone: chosen === 20 ? 'crit' : 'gold',
+        dice: [{ sides: 20, value: extra, theme: 'lucky', tag: 'Lucky' }]
       });
       notify();
       return state.lastRoll;
@@ -902,23 +943,34 @@
 
       // Automated attack & damage rolling for combat spells
       let rollSummary = '';
+      let spellFxPayload = null;
       if (spell.raySpell) {
         const numRays = spell.baseRays + (castLevel - spell.level);
         const rayTexts = [];
+        const rayFxDice = [];
         let affinityApplied = false;
         let totalPotentialDmg = 0;
+        let anyCrit = false;
         for (let i = 1; i <= numRays; i++) {
           const atkDie = rollDie(20);
           const atkTotal = atkDie + spell.attackBonus;
           const isCrit = atkDie === 20;
+          if (isCrit) anyCrit = true;
           const dmgExpr = isCrit ? '4d6' : spell.rayDamageDice;
           const bonus = !affinityApplied ? spell.elementalAffinityBonus : 0;
           const dmg = rollExpression(dmgExpr, bonus);
           if (!affinityApplied) affinityApplied = true;
           totalPotentialDmg += dmg.total;
           rayTexts.push(`R${i}: Atk ${atkTotal}${isCrit ? ' CRIT' : atkDie === 1 ? ' MISS' : ''} (${dmg.total}${bonus ? ' w/+4' : ''})`);
+          rayFxDice.push({ sides: 20, value: atkDie, theme: 'gold', tag: `R${i} Atk` });
+          rayFxDice.push({ sides: 6, value: dmg.rolls[0], theme: 'fire', tag: `R${i} Fire` });
         }
         rollSummary = `${numRays} rays → ${rayTexts.join(' | ')} (Sum if all hit: ${totalPotentialDmg} Fire)`;
+        spellFxPayload = {
+          banner: `🔥 ${spell.name} (${numRays} Rays · ${totalPotentialDmg} Fire)`,
+          bannerTone: anyCrit ? 'crit' : 'gold',
+          dice: rayFxDice
+        };
       } else if (spell.attackBonus && spell.damageDice) {
         const atkDie = rollDie(20);
         const atkTotal = atkDie + spell.attackBonus;
@@ -939,6 +991,16 @@
         };
         const flatText = spell.damageFlat ? ` + ${spell.damageFlat}` : '';
         rollSummary = `Atk [${atkDie}] + ${spell.attackBonus} = ${atkTotal}${isCrit ? ' CRIT!' : atkDie === 1 ? ' NAT 1!' : ''} · Dmg [${dmg.rolls.join(', ')}]${flatText} = ${dmg.total} ${spell.damageType}`;
+        const dmgTheme = spell.damageType === 'Fire' ? 'fire' : 'cold';
+        spellFxPayload = {
+          banner: `${spell.name}: Atk ${atkTotal} · ${dmg.total} ${spell.damageType}`,
+          bannerTone: isCrit ? 'crit' : atkDie === 1 ? 'danger' : 'gold',
+          dice: [{ sides: 20, value: atkDie, theme: 'gold', tag: 'Atk' }].concat(
+            dmg.rolls.map(function (rv) {
+              return { sides: parsed.sides, value: rv, theme: dmgTheme, tag: spell.damageType };
+            })
+          )
+        };
       } else if (spell.saveDC) {
         rollSummary = `${spell.saveAbility || 'Check'} DC ${spell.saveDC}`;
       }
@@ -953,6 +1015,9 @@
         body: rollSummary || notes.join(' · '),
         canLucky: Boolean(spell.attackBonus && !spell.raySpell && r.luck > 0)
       });
+      if (spellFxPayload) {
+        emitDice(spellFxPayload);
+      }
       notify();
     }
 
@@ -971,6 +1036,11 @@
         : `Rolled [${d}] (needed ${threshold}+) → Attack targets AL DIN (AC ${r.baseAc + (r.shieldActive ? 5 : 0)}).`;
       addLog('Combat', `Mirror Image Check (${count} dupes): ${d}`, msg);
       emitToast({ tone: hitDupe ? 'success' : 'warn', title: hitDupe ? 'Duplicate Intercepts!' : 'Targets Al Din', body: msg });
+      emitDice({
+        banner: hitDupe ? `Mirror Intercept (${d})` : `Targets Al Din (${d})`,
+        bannerTone: hitDupe ? 'gold' : 'danger',
+        dice: [{ sides: 20, value: d, theme: 'lucky', tag: 'Mirror' }]
+      });
       notify();
     }
 
@@ -1011,6 +1081,13 @@
           tone: 'success',
           title: `Drank ${item.name}: +${healRoll.total} HP`,
           body: `[${healRoll.rolls.join(', ')}]+${item.healFlat || 0} · HP ${r.hp}/${r.maxHp} · Left: ×${item.qty}`
+        });
+        emitDice({
+          banner: `Potion +${healRoll.total} HP`,
+          bannerTone: 'gold',
+          dice: healRoll.rolls.map(function (rv) {
+            return { sides: healRoll.sides, value: rv, theme: 'heal', tag: 'Heal' };
+          })
         });
       } else {
         const detail = `Consumed ${item.name} (${item.notes || 'Consumable'}). Remaining: ×${item.qty}.`;
@@ -1290,6 +1367,7 @@
       getState: function () { return state; },
       subscribe: function (fn) { listeners.push(fn); },
       onToast: function (fn) { toastListeners.push(fn); },
+      onDice: function (fn) { diceListeners.push(fn); },
       // HUD & Resources
       adjustHp,
       setTempHp,
